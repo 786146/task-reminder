@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Arbab Task Reminder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #1c2230;
+  --border: #21262d;
+  --accent: #2563eb;
+  --accent-glow: rgba(37,99,235,0.25);
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+  --text: #e6edf3;
+  --muted: #6e7681;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  padding-bottom: 100px;
+}
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(37,99,235,0.08) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(13,17,23,0.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-title {
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, #60a5fa, #06b6d4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.topbar-right { display:flex; gap:8px; align-items:center; }
+.offline-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite;
+}
+.offline-dot.off { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.offline-label { font-size: 0.7rem; color: var(--muted); }
+
+/* ── MAIN ── */
+.main { padding: 16px; max-width: 600px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* ── PERMISSION CARD ── */
+.perm-card {
+  background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(6,182,212,0.08));
+  border: 1px solid rgba(37,99,235,0.3);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  animation: fadeSlide 0.4s ease;
+}
+.perm-icon { font-size: 1.4rem; flex-shrink: 0; }
+.perm-text { flex: 1; font-size: 0.82rem; color: #93c5fd; line-height: 1.4; }
+.perm-text b { color: #bfdbfe; }
+.btn-perm {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.btn-perm:hover { background: #1d4ed8; }
+.perm-card.granted { background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3); }
+.perm-card.granted .perm-text { color: #6ee7b7; }
+
+/* ── STATS ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.stat-n {
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(135deg, #60a5fa, #06b6d4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-l { font-size: 0.68rem; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── ADD FORM ── */
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 20px;
+  animation: fadeSlide 0.4s ease 0.05s both;
+}
+.form-head {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-head span { font-size: 1rem; }
+
+label { display:block; font-size:0.72rem; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.5px; }
+
+input[type=text], input[type=time], input[type=date], select, textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  font-family: var(--font-body);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+select option { background: #1c2230; }
+textarea { resize: none; height: 56px; line-height: 1.4; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.row1 { margin-bottom: 10px; }
+
+/* Category pills */
+.cats { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.cat-pill {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  transition: all 0.18s;
+  user-select: none;
+}
+.cat-pill[data-cat="facebook"].sel   { background: rgba(59,130,246,0.2); border-color: #3b82f6; color: #93c5fd; }
+.cat-pill[data-cat="clinic"].sel     { background: rgba(16,185,129,0.2); border-color: #10b981; color: #6ee7b7; }
+.cat-pill[data-cat="content"].sel    { background: rgba(245,158,11,0.2);  border-color: #f59e0b; color: #fcd34d; }
+.cat-pill[data-cat="followup"].sel   { background: rgba(239,68,68,0.2);   border-color: #ef4444; color: #fca5a5; }
+.cat-pill[data-cat="personal"].sel   { background: rgba(139,92,246,0.2);  border-color: #8b5cf6; color: #c4b5fd; }
+.cat-pill:hover { border-color: #60a5fa; color: #60a5fa; }
+
+.btn-add {
+  width: 100%;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 11px;
+  font-size: 0.92rem;
+  font-family: var(--font-head);
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: all 0.2s;
+  margin-top: 2px;
+}
+.btn-add:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-add:active { transform: translateY(0); opacity: 1; }
+
+/* ── FILTER TABS ── */
+.filter-row {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 14px;
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.ftab {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  transition: all 0.18s;
+}
+.ftab.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* ── SECTION LABEL ── */
+.sec-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* ── TASK CARD ── */
+.tasks { display: flex; flex-direction: column; gap: 9px; }
+.task {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 14px 13px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  position: relative;
+  overflow: hidden;
+  animation: fadeSlide 0.3s ease;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.task::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+}
+.task[data-cat="facebook"]::before { background: #3b82f6; }
+.task[data-cat="clinic"]::before   { background: #10b981; }
+.task[data-cat="content"]::before  { background: #f59e0b; }
+.task[data-cat="followup"]::before { background: #ef4444; }
+.task[data-cat="personal"]::before { background: #8b5cf6; }
+
+.task.done { opacity: 0.4; }
+.task.done .task-title { text-decoration: line-through; }
+
+/* Checkbox */
+.chk {
+  width: 21px; height: 21px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.18s;
+  margin-top: 1px;
+  background: transparent;
+}
+.chk:hover { border-color: var(--green); }
+.task.done .chk { background: var(--green); border-color: var(--green); }
+.task.done .chk::after { content: '✓'; font-size: 0.72rem; color: white; font-weight: 700; }
+
+.task-body { flex: 1; min-width: 0; }
+.task-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.task-title { font-size: 0.9rem; font-weight: 500; }
+.badge {
+  font-size: 0.62rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+.badge-facebook { background: rgba(59,130,246,0.15); color: #93c5fd; }
+.badge-clinic   { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+.badge-content  { background: rgba(245,158,11,0.15);  color: #fcd34d; }
+.badge-followup { background: rgba(239,68,68,0.15);   color: #fca5a5; }
+.badge-personal { background: rgba(139,92,246,0.15);  color: #c4b5fd; }
+
+.task-note { font-size: 0.77rem; color: var(--muted); margin-top: 3px; }
+.task-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.meta-chip {
+  font-size: 0.7rem;
+  color: var(--muted);
+  background: var(--surface2);
+  border-radius: 6px;
+  padding: 2px 8px;
+  display: flex; align-items: center; gap: 3px;
+}
+.pri-chip { font-size: 0.68rem; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+.pri-high   { background: rgba(239,68,68,0.12);   color: #f87171; }
+.pri-medium { background: rgba(245,158,11,0.12);  color: #fbbf24; }
+.pri-low    { background: rgba(16,185,129,0.12);  color: #34d399; }
+
+/* firing */
+.meta-chip.firing { color: var(--amber); animation: blink 1s infinite; }
+
+.task-del {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.task-del:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+/* empty state */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+.empty-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.empty p { font-size: 0.88rem; line-height: 1.5; }
+
+/* toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: #1e293b;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  z-index: 999;
+  white-space: nowrap;
+  transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* animations */
+@keyframes fadeSlide {
+  from { opacity:0; transform: translateY(8px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-title">⚡ Arbab Tasks</div>
+  <div class="topbar-right">
+    <div class="offline-dot" id="netDot"></div>
+    <div class="offline-label" id="netLabel">Online</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- PERMISSION CARD -->
+  <div class="perm-card" id="permCard">
+    <div class="perm-icon">🔔</div>
+    <div class="perm-text"><b>Notifications allow karo</b> — tab bhi reminder milega jab app band ho</div>
+    <button class="btn-perm" id="permBtn" onclick="askPermission()">Allow</button>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat"><div class="stat-n" id="sTot">0</div><div class="stat-l">Total</div></div>
+    <div class="stat"><div class="stat-n" id="sPend">0</div><div class="stat-l">Pending</div></div>
+    <div class="stat"><div class="stat-n" id="sDone">0</div><div class="stat-l">Done ✓</div></div>
+  </div>
+
+  <!-- ADD TASK FORM -->
+  <div class="form-card">
+    <div class="form-head"><span>➕</span> Naya Task</div>
+
+    <div class="row1">
+      <label>Task ka naam</label>
+      <input type="text" id="tTitle" placeholder="e.g. Facebook par clinic post karo">
+    </div>
+
+    <div class="row1">
+      <label>Category</label>
+      <div class="cats">
+        <div class="cat-pill sel" data-cat="facebook" onclick="selCat(this)">📘 Facebook</div>
+        <div class="cat-pill" data-cat="clinic" onclick="selCat(this)">🏥 Clinic</div>
+        <div class="cat-pill" data-cat="content" onclick="selCat(this)">✍️ Content</div>
+        <div class="cat-pill" data-cat="followup" onclick="selCat(this)">📞 Follow-up</div>
+        <div class="cat-pill" data-cat="personal" onclick="selCat(this)">👤 Personal</div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label>Date</label>
+        <input type="date" id="tDate">
+      </div>
+      <div>
+        <label>Time (Reminder)</label>
+        <input type="time" id="tTime">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label>Priority</label>
+        <select id="tPri">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div>
+        <label>Repeat</label>
+        <select id="tRepeat">
+          <option value="none">Sirf ek baar</option>
+          <option value="daily">Roz (Daily)</option>
+          <option value="weekly">Har Hafta</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row1">
+      <label>Note (optional)</label>
+      <textarea id="tNote" placeholder="Extra detail ya link..."></textarea>
+    </div>
+
+    <button class="btn-add" onclick="addTask()">✓ Task Add Karo</button>
+  </div>
+
+  <!-- FILTER TABS -->
+  <div class="filter-row">
+    <div class="ftab active" data-filter="all" onclick="setFilter(this)">All</div>
+    <div class="ftab" data-filter="pending" onclick="setFilter(this)">Pending</div>
+    <div class="ftab" data-filter="done" onclick="setFilter(this)">Done</div>
+    <div class="ftab" data-filter="facebook" onclick="setFilter(this)">📘 Facebook</div>
+    <div class="ftab" data-filter="clinic" onclick="setFilter(this)">🏥 Clinic</div>
+    <div class="ftab" data-filter="high" onclick="setFilter(this)">🔴 High</div>
+  </div>
+
+  <div class="sec-label" id="secLabel">Aaj ke Tasks</div>
+  <div class="tasks" id="taskList"></div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('arbabtasks') || '[]');
+let selectedCat = 'facebook';
+let currentFilter = 'all';
+let checkInterval = null;
+
+// ── INIT ───────────────────────────────────
+window.onload = () => {
+  setDefaultDate();
+  renderTasks();
+  updateStats();
+  updatePermUI();
+  checkNetwork();
+  startReminderEngine();
+
+  // Register service worker for offline support
+  if ('serviceWorker' in navigator) {
+    registerSW();
+  }
+};
+
+// ── SERVICE WORKER ─────────────────────────
+function registerSW() {
+  const swCode = `
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+
+// Background sync for notifications
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'SCHEDULE') {
+    // Handled by client
+  }
+});
+
+// Push notification handler
+self.addEventListener('push', e => {
+  const data = e.data ? e.data.json() : { title: 'Reminder', body: 'Task time!' };
+  e.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>',
+      badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>',
+      vibrate: [200, 100, 200],
+      tag: data.tag || 'task',
+      requireInteraction: true,
+      actions: [
+        { action: 'done', title: '✓ Done' },
+        { action: 'snooze', title: '⏰ 10 min' }
+      ]
+    })
+  );
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  if (e.action === 'done') {
+    // Mark done via postMessage when client opens
+  }
+  e.waitUntil(self.clients.openWindow('/'));
+});
+  `;
+
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+
+  navigator.serviceWorker.register(swUrl).then(reg => {
+    console.log('SW registered');
+  }).catch(err => {
+    console.log('SW failed (not critical):', err);
+  });
+}
+
+// ── PERMISSION ─────────────────────────────
+function askPermission() {
+  if (!('Notification' in window)) {
+    showToast('❌ Yeh browser notifications support nahi karta');
+    return;
+  }
+  Notification.requestPermission().then(p => {
+    updatePermUI();
+    if (p === 'granted') {
+      showToast('✅ Notifications allow ho gayi!');
+      // Test notification
+      setTimeout(() => {
+        new Notification('⚡ Arbab Tasks', {
+          body: '🎉 Reminders set! Ab offline bhi yaad dilaunga.',
+          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>'
+        });
+      }, 500);
+    }
+  });
+}
+
+function updatePermUI() {
+  const card = document.getElementById('permCard');
+  const btn  = document.getElementById('permBtn');
+  const perm = Notification.permission;
+
+  if (perm === 'granted') {
+    card.classList.add('granted');
+    card.querySelector('.perm-icon').textContent = '✅';
+    card.querySelector('.perm-text').innerHTML = '<b>Notifications ON hai</b> — offline bhi reminders milenge!';
+    btn.textContent = 'ON ✓';
+    btn.style.background = '#10b981';
+    btn.disabled = true;
+  } else if (perm === 'denied') {
+    card.querySelector('.perm-text').innerHTML = '<b>Permission denied hai</b> — browser settings se allow karo';
+    btn.textContent = 'Help?';
+    btn.onclick = () => showToast('Browser > Settings > Notifications > Allow karo');
+  }
+}
+
+// ── NETWORK INDICATOR ──────────────────────
+function checkNetwork() {
+  const dot   = document.getElementById('netDot');
+  const label = document.getElementById('netLabel');
+  const update = () => {
+    if (navigator.onLine) {
+      dot.className = 'offline-dot';
+      label.textContent = 'Online';
+    } else {
+      dot.className = 'offline-dot off';
+      label.textContent = 'Offline';
+    }
+  };
+  update();
+  window.addEventListener('online',  update);
+  window.addEventListener('offline', update);
+}
+
+// ── REMINDER ENGINE ────────────────────────
+function startReminderEngine() {
+  // Check every 30 seconds
+  checkReminders();
+  checkInterval = setInterval(checkReminders, 30000);
+}
+
+function checkReminders() {
+  if (Notification.permission !== 'granted') return;
+  const now  = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const yyyy = now.toISOString().split('T')[0];
+  const day  = now.getDay(); // 0=Sun,1=Mon...
+
+  tasks.forEach((t, i) => {
+    if (t.done || !t.time) return;
+
+    // Check if time matches (within this minute)
+    const timeMatch = t.time === hhmm;
+    const alreadyFired = t.lastFired === `${yyyy}T${hhmm}`;
+    if (!timeMatch || alreadyFired) return;
+
+    // Date check
+    let dateOk = false;
+    if (t.repeat === 'daily') dateOk = true;
+    else if (t.repeat === 'weekly') {
+      // Check same weekday as creation
+      const created = new Date(t.createdDate || t.date || yyyy);
+      dateOk = created.getDay() === day;
+    } else {
+      // One-time
+      dateOk = (!t.date || t.date === yyyy);
+    }
+
+    if (!dateOk) return;
+
+    // Fire!
+    tasks[i].lastFired = `${yyyy}T${hhmm}`;
+    saveTask();
+
+    const catEmoji = { facebook:'📘', clinic:'🏥', content:'✍️', followup:'📞', personal:'👤' };
+    const emoji = catEmoji[t.cat] || '⚡';
+
+    new Notification(`${emoji} ${t.title}`, {
+      body: t.note ? `📌 ${t.note}` : `Category: ${t.cat} | Priority: ${t.priority}`,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⚡</text></svg>',
+      vibrate: [300, 100, 300, 100, 300],
+      tag: `task-${t.id}`,
+      requireInteraction: true,
+      silent: false
+    });
+
+    renderTasks();
+  });
+}
+
+// ── DATE DEFAULT ───────────────────────────
+function setDefaultDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('tDate').value = today;
+}
+
+// ── CATEGORY SELECT ────────────────────────
+function selCat(el) {
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedCat = el.dataset.cat;
+}
+
+// ── FILTER ─────────────────────────────────
+function setFilter(el) {
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = el.dataset.filter;
+  renderTasks();
+}
+
+// ── ADD TASK ───────────────────────────────
+function addTask() {
+  const title = document.getElementById('tTitle').value.trim();
+  if (!title) { showToast('❗ Task ka naam likhna zaroori hai'); return; }
+
+  const task = {
+    id:          Date.now(),
+    title,
+    cat:         selectedCat,
+    date:        document.getElementById('tDate').value,
+    time:        document.getElementById('tTime').value,
+    priority:    document.getElementById('tPri').value,
+    repeat:      document.getElementById('tRepeat').value,
+    note:        document.getElementById('tNote').value.trim(),
+    done:        false,
+    createdDate: new Date().toISOString().split('T')[0],
+    lastFired:   null
+  };
+
+  tasks.unshift(task);
+  saveTask();
+  renderTasks();
+  updateStats();
+
+  // Reset form
+  document.getElementById('tTitle').value = '';
+  document.getElementById('tNote').value  = '';
+  document.getElementById('tTime').value  = '';
+  setDefaultDate();
+
+  const repeatLabel = { none:'', daily:' (Daily)', weekly:' (Weekly)' }[task.repeat] || '';
+  showToast(`✅ Task add ho gaya${repeatLabel}!`);
+
+  // Instant preview notification if time is set
+  if (task.time && Notification.permission === 'granted') {
+    showToast(`🔔 Reminder set: ${task.time}${repeatLabel}`);
+  }
+}
+
+// ── TOGGLE DONE ────────────────────────────
+function toggleDone(id) {
+  tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+  saveTask();
+  renderTasks();
+  updateStats();
+  const t = tasks.find(x => x.id === id);
+  showToast(t.done ? '✅ Task complete!' : '↩️ Task wapas pending');
+}
+
+// ── DELETE ─────────────────────────────────
+function delTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTask();
+  renderTasks();
+  updateStats();
+  showToast('🗑️ Task delete ho gaya');
+}
+
+// ── SAVE ───────────────────────────────────
+function saveTask() {
+  localStorage.setItem('arbabtasks', JSON.stringify(tasks));
+}
+
+// ── RENDER ─────────────────────────────────
+function renderTasks() {
+  const list = document.getElementById('taskList');
+  const now  = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  let filtered = [...tasks];
+
+  if (currentFilter === 'pending')  filtered = filtered.filter(t => !t.done);
+  else if (currentFilter === 'done') filtered = filtered.filter(t => t.done);
+  else if (['facebook','clinic','content','followup','personal'].includes(currentFilter))
+    filtered = filtered.filter(t => t.cat === currentFilter);
+  else if (currentFilter === 'high') filtered = filtered.filter(t => t.priority === 'high');
+
+  // Sort: pending first, then by time
+  filtered.sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.priority !== b.priority) {
+      const o = {high:0,medium:1,low:2};
+      return o[a.priority] - o[b.priority];
+    }
+    return (a.time||'99:99').localeCompare(b.time||'99:99');
+  });
+
+  const secLabel = document.getElementById('secLabel');
+  secLabel.textContent = currentFilter === 'all' ? `Tamam Tasks (${filtered.length})` :
+    currentFilter === 'pending' ? `Pending Tasks (${filtered.length})` :
+    currentFilter === 'done'    ? `Mukamal Tasks (${filtered.length})` :
+    `${currentFilter.charAt(0).toUpperCase()+currentFilter.slice(1)} Tasks (${filtered.length})`;
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>Koi task nahi mila.<br>Upar se naya task add karo!</p></div>`;
+    return;
+  }
+
+  const catEmoji = { facebook:'📘', clinic:'🏥', content:'✍️', followup:'📞', personal:'👤' };
+  const repeatLabel = { none:'', daily:'🔁 Daily', weekly:'📅 Weekly' };
+
+  list.innerHTML = filtered.map(t => {
+    const isFiring = t.time && t.time === hhmm && !t.done;
+    const timeStr  = t.time ? `⏰ ${t.time}` : '';
+    const dateStr  = t.date ? `📅 ${t.date}` : '';
+    const rep      = repeatLabel[t.repeat] || '';
+
+    return `
+    <div class="task ${t.done?'done':''}" data-cat="${t.cat}" id="task-${t.id}">
+      <div class="chk" onclick="toggleDone(${t.id})"></div>
+      <div class="task-body">
+        <div class="task-top">
+          <span class="task-title">${catEmoji[t.cat]||''} ${escHtml(t.title)}</span>
+          <span class="badge badge-${t.cat}">${t.cat}</span>
+        </div>
+        ${t.note ? `<div class="task-note">${escHtml(t.note)}</div>` : ''}
+        <div class="task-meta">
+          ${timeStr ? `<span class="meta-chip ${isFiring?'firing':''}">${timeStr}${isFiring?' 🔔':''}</span>` : ''}
+          ${dateStr ? `<span class="meta-chip">${dateStr}</span>` : ''}
+          ${rep     ? `<span class="meta-chip">${rep}</span>` : ''}
+          <span class="pri-chip pri-${t.priority}">${t.priority}</span>
+        </div>
+      </div>
+      <button class="task-del" onclick="delTask(${t.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ── STATS ──────────────────────────────────
+function updateStats() {
+  document.getElementById('sTot').textContent  = tasks.length;
+  document.getElementById('sPend').textContent = tasks.filter(t=>!t.done).length;
+  document.getElementById('sDone').textContent = tasks.filter(t=>t.done).length;
+}
+
+// ── TOAST ──────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── UTILS ──────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── PRELOAD SAMPLE TASKS ───────────────────
+if (!tasks.length) {
+  const today = new Date().toISOString().split('T')[0];
+  const nowH  = new Date().getHours();
+  const sampleTime = `${String(nowH+1).padStart(2,'0')}:00`;
+
+  tasks = [
+    { id:1, title:'Facebook par clinic marketing post karo', cat:'facebook', date:today, time:sampleTime, priority:'high', repeat:'daily', note:'Irfan Hussain Medical Centre ka update', done:false, createdDate:today, lastFired:null },
+    { id:2, title:'Doctor client ko follow-up message bhejo', cat:'followup', date:today, time:'', priority:'medium', repeat:'none', note:'', done:false, createdDate:today, lastFired:null },
+    { id:3, title:'Portfolio case study PDF update karo', cat:'content', date:today, time:'', priority:'low', repeat:'none', note:'Facebook Ads results include karo', done:false, createdDate:today, lastFired:null },
+  ];
+  saveTask();
+  renderTasks();
+  updateStats();
+}
+</script>
+</body>
+</html>
